@@ -317,5 +317,13 @@ async function shutdown () {
   await Promise.all([manager.shutdown(), kinozal.close()]).catch(() => {})
   process.exit(0)
 }
+// bittorrent-tracker reads the response body outside its try/catch, so aborting a slow tracker request
+// (on timeout, or when a finished torrent is stopped) rejects a promise nobody handles. It's harmless:
+// the tracker is asked again later. Anything else still crashes the process, as Node does by default.
+process.on('unhandledRejection', err => {
+  if (err?.name !== 'AbortError') throw err
+  console.warn('[aborted request]', err.message)
+})
+
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
