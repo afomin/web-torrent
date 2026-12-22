@@ -93,7 +93,10 @@ export class TorrentManager {
   _load () {
     try {
       const list = JSON.parse(fs.readFileSync(this.stateFile, 'utf8'))
-      for (const e of list) this.entries.set(e.id, e)
+      for (const e of list) {
+        delete e.finishing // in-process flag: a restart mid-finish must not block _checkComplete forever
+        this.entries.set(e.id, e)
+      }
     } catch {}
     try {
       this.history = JSON.parse(fs.readFileSync(this.historyFile, 'utf8'))
